@@ -8,6 +8,7 @@ A collection of free, lightweight, privacy-first desktop utilities and browser e
 | :--- | :--- | :--- | :--- |
 | **Tholvex Fetch** | Windows Desktop App + Chrome/Edge Extension | 1-click universal video, audio, image, and file download manager powered by `yt-dlp`, `aria2c` (16-thread speed), `FFmpeg`, and `gallery-dl`. Runs quietly in the Windows System Tray. | [`apps/tholvex-fetch`](./apps/tholvex-fetch) |
 | **Tholvex Pulse** | Chrome / Brave / Edge Extension (Manifest V3) | All-in-one social control & productivity extension featuring Auto-Scroller (YouTube Shorts, Facebook Reels, Instagram Reels, TikTok), Screen Timer, Reels Counter, Ad Blocker, Focus Mode, Daily Site Limits, and Playback Speed Control. | [`apps/tholvex-pulse`](./apps/tholvex-pulse) |
+| **Tholvex Clean** | Windows Desktop App | Offline deep metadata remover & privacy auditor for photos, videos, audio, PDFs, and Office files. Inspects hidden EXIF/GPS/Author/C2PA tags with risk levels, scrubs them, and auto-verifies zero metadata remains. | [`apps/tholvex-clean`](./apps/tholvex-clean) |
 
 ## Repository Structure
 
@@ -19,12 +20,16 @@ tholvex-tools/
 │   │   ├── AUTO_SETUP_THOLVEX.bat
 │   │   ├── browser_extension/  # Chrome / Edge 1-Click Capture Extension
 │   │   └── README.md
-│   └── tholvex-pulse/          # Auto-Scroller, Screen Timer, Reels Counter & Ad Blocker
-│       ├── manifest.json
-│       ├── background.js
-│       ├── content.js
-│       ├── popup.html / popup.js
-│       ├── dashboard.html / dashboard.js
+│   ├── tholvex-pulse/          # Auto-Scroller, Screen Timer, Reels Counter & Ad Blocker
+│   │   ├── manifest.json
+│   │   ├── background.js
+│   │   ├── content.js
+│   │   ├── popup.html / popup.js
+│   │   ├── dashboard.html / dashboard.js
+│   │   └── README.md
+│   └── tholvex-clean/          # Offline Metadata Remover (Photos/Video/Audio/PDF/Office)
+│       ├── tholvex_clean.py
+│       ├── AUTO_SETUP_THOLVEX_CLEAN.bat
 │       └── README.md
 ├── CONTRIBUTING.md
 ├── LICENSE
@@ -44,10 +49,15 @@ tholvex-tools/
 2. Turn ON **Developer mode** and click **Load unpacked**.
 3. Select the `apps/tholvex-pulse` folder and pin the icon to your toolbar.
 
+### 3. Tholvex Clean (Offline Metadata Remover)
+1. Open `apps/tholvex-clean/`.
+2. Double-click **`AUTO_SETUP_THOLVEX_CLEAN.bat`**. It automatically checks and installs any missing engines (`Python 3.12`, `FFmpeg`, `ExifTool`) via Windows `winget`, builds a lightweight standalone `TholvexClean.exe`, and places it on your Desktop.
+3. Or run it directly without building: `python tholvex_clean.py`.
+
 ## Roadmap
 - [x] **Tholvex Fetch v2.1** — 16-thread `aria2c` acceleration, System Tray mode, authenticated browser cookie/filename capture.
 - [x] **Tholvex Pulse v1.4** — Auto-Scroller (YT/FB/IG/TikTok), draggable mini widget, Screen Timer, Reels Counter, Ad Blocker, Focus Mode.
-- [ ] **Tholvex Clean** — Offline deep metadata remover for photos, videos, audio, PDFs, and Office files (coming soon).
+- [x] **Tholvex Clean** — Offline deep metadata remover for photos, videos, audio, PDFs, and Office files.
 
 ## License
 
