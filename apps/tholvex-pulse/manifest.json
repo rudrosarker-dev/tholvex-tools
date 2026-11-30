@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "Tholvex Pulse — Auto-Scroller, Screen Timer, Reels Counter & Ad Blocker",
+  "version": "1.0.0",
+  "description": "All-in-one Tactile Paper productivity & social control suite: Auto-Scroller (YT/FB/IG/TikTok), Screen Timer, Reels Counter, Ad Blocker, Focus Mode & Time Limits.",
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "tabs",
+    "idle",
+    "alarms",
+    "declarativeNetRequest"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "adblock_rules",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Tholvex Pulse",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+# Python & PyInstaller build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+build/
+dist/
+*.spec
+*.exe
+.venv/
+venv/
+
+# Local configs & OS junk
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+.env
+.tholvex_fetch_config.json
