@@ -9,6 +9,30 @@
   let widgetCollapsed = false;
   let limitOverlayEl = null;
   const boundVideos = new WeakSet();
+  let latestTracks = [];
+
+  function syncQualityToPageHook() {
+    if (!settings) return;
+    const alwaysMax = settings.alwaysMaxQuality !== false;
+    const pref = settings.preferredQuality || (alwaysMax ? "max" : "auto");
+    try {
+      localStorage.setItem("tholvex_always_max_quality", String(alwaysMax));
+      localStorage.setItem("tholvex_preferred_quality", String(pref));
+    } catch (e) {}
+    window.postMessage({
+      source: "THOLVEX_PULSE_CFG",
+      alwaysMaxQuality: alwaysMax,
+      preferredQuality: pref
+    }, "*");
+  }
+
+  window.addEventListener("message", (ev) => {
+    if (ev.source !== window || !ev.data || ev.data.source !== "THOLVEX_IG_HOOK") return;
+    if (ev.data.type === "TRACKS" && Array.isArray(ev.data.tracks)) {
+      latestTracks = ev.data.tracks;
+    }
+  });
+
   const prevTimeMap = new WeakMap();
 
   function detectPlatform() {
@@ -437,9 +461,19 @@
           <button id="tp-hide-btn" title="Hide" style="border:none;border-radius:999px;padding:4px 7px;font-size:10px;font-weight:800;cursor:pointer;background:#F7F3E8;color:#6E6A62;">✕</button>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
-          <button id="tp-qual-btn" title="Current Resolution / Toggle HD+ Clarity" style="flex:1;border:none;border-radius:999px;padding:4px 7px;font-size:10px;font-weight:800;cursor:pointer;background:#2D30DA;color:#fff;">Auto</button>
+          <button id="tp-maxhd-btn" title="Always Max Quality ON/OFF" style="flex:1;border:none;border-radius:999px;padding:4px 7px;font-size:10px;font-weight:800;cursor:pointer;background:#1EA866;color:#fff;">Max HD: ON</button>
           <button id="tp-pip-btn" title="Picture-in-Picture" style="border:none;border-radius:999px;padding:4px 8px;font-size:10px;font-weight:800;cursor:pointer;background:#EDE7D6;color:#181717;">PiP</button>
           <button id="tp-fs-btn" title="Fullscreen Video" style="border:none;border-radius:999px;padding:4px 8px;font-size:10px;font-weight:800;cursor:pointer;background:#EDE7D6;color:#181717;">⛶</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;">
+          <select id="tp-qual-sel" title="Select Video Quality" style="flex:1;border:1px solid #DDD6C5;border-radius:999px;padding:3px 8px;font-size:10.5px;font-weight:800;background:#F7F3E8;color:#181717;cursor:pointer;outline:none;">
+            <option value="max">Quality: Max (Auto)</option>
+            <option value="1080">1080p HD</option>
+            <option value="720">720p HD</option>
+            <option value="480">480p SD</option>
+            <option value="360">360p</option>
+            <option value="auto">Auto (Default)</option>
+          </select>
         </div>
       </div>
     `;
@@ -486,7 +520,6 @@
       widgetEl.style.display = "none";
     });
 
-    let hdMode = false;
     function getBestVisibleVideo() {
       const playing = findActiveVideo();
       if (playing) return playing;
@@ -497,12 +530,46 @@
       return vids[0] || null;
     }
 
-    widgetEl.querySelector("#tp-qual-btn").addEventListener("click", () => {
-      hdMode = !hdMode;
-      document.querySelectorAll("video").forEach(vid => {
-        vid.style.filter = hdMode ? "contrast(1.07) saturate(1.08)" : "";
-      });
-      widgetEl.querySelector("#tp-qual-btn").style.background = hdMode ? "#1EA866" : "#2D30DA";
+    function applyImmediateQualitySwitch(targetMode) {
+      const vid = getBestVisibleVideo();
+      if (!vid) return;
+
+      // If current video uses a direct URL (not blob MSE) and we captured a matching track URL, swap instantly at exact timestamp!
+      if (vid.src && !vid.src.startsWith("blob:") && latestTracks.length) {
+        let chosen = null;
+        if (targetMode === "max") {
+          chosen = [...latestTracks].sort((a, b) => (b.height - a.height) || (b.bandwidth - a.bandwidth))[0];
+        } else if (targetMode !== "auto") {
+          const th = parseInt(targetMode, 10);
+          chosen = [...latestTracks].sort((a, b) => Math.abs(a.height - th) - Math.abs(b.height - th))[0];
+        }
+        if (chosen && chosen.url && chosen.url !== vid.src) {
+          const t = vid.currentTime || 0;
+          const wasPlaying = !vid.paused;
+          vid.src = chosen.url;
+          vid.currentTime = t;
+          if (wasPlaying) vid.play().catch(() => {});
+        }
+      }
+    }
+
+    widgetEl.querySelector("#tp-maxhd-btn").addEventListener("click", async () => {
+      const nextMax = !(settings.alwaysMaxQuality !== false);
+      settings.alwaysMaxQuality = nextMax;
+      settings.preferredQuality = nextMax ? "max" : "auto";
+      syncQualityToPageHook();
+      await chrome.storage.local.set({ settings });
+      applyImmediateQualitySwitch(settings.preferredQuality);
+      updateWidgetUI();
+    });
+
+    widgetEl.querySelector("#tp-qual-sel").addEventListener("change", async (e) => {
+      const val = e.target.value;
+      settings.preferredQuality = val;
+      settings.alwaysMaxQuality = (val === "max");
+      syncQualityToPageHook();
+      await chrome.storage.local.set({ settings });
+      applyImmediateQualitySwitch(val);
       updateWidgetUI();
     });
 
@@ -535,14 +602,18 @@
     widgetEl.querySelector("#tp-reels-pill").textContent = `Reels: ${stats?.reelsTotal || 0}`;
     widgetEl.querySelector("#tp-timer-pill").textContent = formatMins(stats?.domains?.[HOST] || 0);
     widgetEl.querySelector("#tp-speed-btn").textContent = `Speed: ${settings.playbackSpeed || 1}x`;
-    const qBtn = widgetEl.querySelector("#tp-qual-btn");
-    if (qBtn) {
-      const av = findActiveVideo();
-      const h = av ? (Math.min(av.videoHeight || 0, av.videoWidth || 0) || av.videoHeight || 0) : 0;
-      const resTxt = h >= 1080 ? "1080p" : (h >= 720 ? "720p" : (h >= 480 ? `${h}p` : "Auto"));
-      qBtn.textContent = qBtn.style.background.includes("30, 168, 102") || qBtn.style.background === "#1EA866"
-        ? `${resTxt} HD+`
-        : resTxt;
+    const maxBtn = widgetEl.querySelector("#tp-maxhd-btn");
+    const qSel = widgetEl.querySelector("#tp-qual-sel");
+    const maxOn = settings.alwaysMaxQuality !== false;
+    const av = findActiveVideo();
+    const h = av ? (Math.min(av.videoHeight || 0, av.videoWidth || 0) || av.videoHeight || 0) : 0;
+    const resTxt = h >= 1080 ? "1080p" : (h >= 720 ? "720p" : (h >= 480 ? `${h}p` : ""));
+    if (maxBtn) {
+      maxBtn.textContent = maxOn ? `Max HD: ON${resTxt ? " (" + resTxt + ")" : ""}` : `Max HD: OFF${resTxt ? " (" + resTxt + ")" : ""}`;
+      maxBtn.style.background = maxOn ? "linear-gradient(180deg,#27BE76,#18965A)" : "#8F8A7F";
+    }
+    if (qSel && document.activeElement !== qSel) {
+      qSel.value = settings.preferredQuality || (maxOn ? "max" : "auto");
     }
   }
 
@@ -599,6 +670,7 @@
       if (!resp?.ok) return;
       settings = resp.settings;
       stats = resp.stats;
+      syncQualityToPageHook();
       syncFocusCSS();
       updateWidgetUI();
     });
@@ -611,6 +683,7 @@
       document.querySelectorAll("video").forEach(vid => {
         try { vid.playbackRate = spd; } catch (e) {}
       });
+      syncQualityToPageHook();
       syncFocusCSS();
       updateWidgetUI();
     }

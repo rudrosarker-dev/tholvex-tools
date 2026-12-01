@@ -17,6 +17,7 @@ function renderPopup(settings, stats) {
   document.getElementById("tFocusMode").checked = !!settings.focusMode;
   document.getElementById("tWidget").checked = !!settings.showFloatingWidget;
   document.getElementById("tPauseTab").checked = !!settings.pauseOnTabSwitch;
+  document.getElementById("tMaxQual").checked = settings.alwaysMaxQuality !== false;
 
   document.querySelectorAll(".spd-btn").forEach(btn => {
     btn.classList.toggle("active", Number(btn.dataset.spd) === Number(settings.playbackSpeed || 1));
@@ -38,6 +39,7 @@ document.getElementById("tReelsCounter").addEventListener("change", e => savePat
 document.getElementById("tFocusMode").addEventListener("change", e => savePatch({ focusMode: e.target.checked }));
 document.getElementById("tWidget").addEventListener("change", e => savePatch({ showFloatingWidget: e.target.checked }));
 document.getElementById("tPauseTab").addEventListener("change", e => savePatch({ pauseOnTabSwitch: e.target.checked }));
+document.getElementById("tMaxQual").addEventListener("change", e => savePatch({ alwaysMaxQuality: e.target.checked, preferredQuality: e.target.checked ? "max" : "auto" }));
 
 document.querySelectorAll(".spd-btn").forEach(btn => {
   btn.addEventListener("click", async () => {

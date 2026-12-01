@@ -10,6 +10,7 @@ All-in-one Chrome / Brave / Edge Manifest V3 extension for effortless short-form
 - **Ad Blocker & YouTube Auto-Skip:** Combines Manifest V3 `declarativeNetRequest` network rules with in-page ad hiding and YouTube ad auto-skip.
 - **Focus Mode, Daily Site Limits & Pause on Tab Switch:** Hide distracting feeds, enforce per-site daily minute limits, or auto-pause Reels when switching tabs.
 - **Widget Quick Controls (v1.7):** HD+ clarity toggle (shows the current video resolution), Picture-in-Picture, and fullscreen buttons on the floating widget.
+- **Always Max Quality (v1.8):** Instagram/Facebook Reels always play at max quality — toggle in the popup, or pick a preferred quality (1080 / 720 / 480 / 360).
 
 ## Installation
 1. Open `chrome://extensions` (or `edge://extensions`).

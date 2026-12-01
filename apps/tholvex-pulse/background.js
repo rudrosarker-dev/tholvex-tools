@@ -14,6 +14,8 @@ const DEFAULT_SETTINGS = {
   showFloatingWidget: true,
   focusMode: false,
   playbackSpeed: 1.0,
+  alwaysMaxQuality: true,
+  preferredQuality: "max",
   limitsEnabled: true,
   siteLimits: {
     "youtube.com": 90,
