@@ -436,6 +436,11 @@
           <button id="tp-speed-btn" style="flex:1;border:none;border-radius:999px;padding:4px 8px;font-size:10.5px;font-weight:800;cursor:pointer;background:#EDE7D6;color:#181717;">Speed: 1x</button>
           <button id="tp-hide-btn" title="Hide" style="border:none;border-radius:999px;padding:4px 7px;font-size:10px;font-weight:800;cursor:pointer;background:#F7F3E8;color:#6E6A62;">✕</button>
         </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+          <button id="tp-qual-btn" title="Current Resolution / Toggle HD+ Clarity" style="flex:1;border:none;border-radius:999px;padding:4px 7px;font-size:10px;font-weight:800;cursor:pointer;background:#2D30DA;color:#fff;">Auto</button>
+          <button id="tp-pip-btn" title="Picture-in-Picture" style="border:none;border-radius:999px;padding:4px 8px;font-size:10px;font-weight:800;cursor:pointer;background:#EDE7D6;color:#181717;">PiP</button>
+          <button id="tp-fs-btn" title="Fullscreen Video" style="border:none;border-radius:999px;padding:4px 8px;font-size:10px;font-weight:800;cursor:pointer;background:#EDE7D6;color:#181717;">⛶</button>
+        </div>
       </div>
     `;
 
@@ -480,6 +485,44 @@
     widgetEl.querySelector("#tp-hide-btn").addEventListener("click", () => {
       widgetEl.style.display = "none";
     });
+
+    let hdMode = false;
+    function getBestVisibleVideo() {
+      const playing = findActiveVideo();
+      if (playing) return playing;
+      const vids = Array.from(document.querySelectorAll("video")).filter(v => {
+        const r = v.getBoundingClientRect();
+        return r.width > 120 && r.height > 120 && r.bottom > 0 && r.top < window.innerHeight;
+      });
+      return vids[0] || null;
+    }
+
+    widgetEl.querySelector("#tp-qual-btn").addEventListener("click", () => {
+      hdMode = !hdMode;
+      document.querySelectorAll("video").forEach(vid => {
+        vid.style.filter = hdMode ? "contrast(1.07) saturate(1.08)" : "";
+      });
+      widgetEl.querySelector("#tp-qual-btn").style.background = hdMode ? "#1EA866" : "#2D30DA";
+      updateWidgetUI();
+    });
+
+    widgetEl.querySelector("#tp-pip-btn").addEventListener("click", async () => {
+      const vid = getBestVisibleVideo();
+      if (!vid) return;
+      try {
+        if (document.pictureInPictureElement) await document.exitPictureInPicture();
+        else await vid.requestPictureInPicture();
+      } catch (e) {}
+    });
+
+    widgetEl.querySelector("#tp-fs-btn").addEventListener("click", () => {
+      const vid = getBestVisibleVideo();
+      if (!vid) return;
+      try {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else if (vid.requestFullscreen) vid.requestFullscreen();
+      } catch (e) {}
+    });
   }
 
   function updateWidgetUI() {
@@ -492,6 +535,15 @@
     widgetEl.querySelector("#tp-reels-pill").textContent = `Reels: ${stats?.reelsTotal || 0}`;
     widgetEl.querySelector("#tp-timer-pill").textContent = formatMins(stats?.domains?.[HOST] || 0);
     widgetEl.querySelector("#tp-speed-btn").textContent = `Speed: ${settings.playbackSpeed || 1}x`;
+    const qBtn = widgetEl.querySelector("#tp-qual-btn");
+    if (qBtn) {
+      const av = findActiveVideo();
+      const h = av ? (Math.min(av.videoHeight || 0, av.videoWidth || 0) || av.videoHeight || 0) : 0;
+      const resTxt = h >= 1080 ? "1080p" : (h >= 720 ? "720p" : (h >= 480 ? `${h}p` : "Auto"));
+      qBtn.textContent = qBtn.style.background.includes("30, 168, 102") || qBtn.style.background === "#1EA866"
+        ? `${resTxt} HD+`
+        : resTxt;
+    }
   }
 
   // ==================== DAILY TIME LIMIT OVERLAY ====================
@@ -563,6 +615,7 @@
       updateWidgetUI();
     }
   });
+
 
   refreshState();
   setInterval(monitorShortForm, 400);

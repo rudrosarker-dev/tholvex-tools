@@ -56,7 +56,7 @@ tholvex-tools/
 
 ## Roadmap
 - [x] **Tholvex Fetch v2.1** — 16-thread `aria2c` acceleration, System Tray mode, authenticated browser cookie/filename capture.
-- [x] **Tholvex Pulse v1.4** — Auto-Scroller (YT/FB/IG/TikTok), draggable mini widget, Screen Timer, Reels Counter, Ad Blocker, Focus Mode.
+- [x] **Tholvex Pulse v1.7** — Auto-Scroller (YT/FB/IG/TikTok), draggable mini widget, Screen Timer, Reels Counter, Ad Blocker, Focus Mode, HD+ clarity toggle, Picture-in-Picture & fullscreen widget buttons.
 - [x] **Tholvex Clean** — Offline deep metadata remover for photos, videos, audio, PDFs, and Office files.
 
 ## License
